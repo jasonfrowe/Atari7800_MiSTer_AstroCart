@@ -132,9 +132,21 @@ module pokey_adapter (
 
 	wire        boot_wr = in_reset | (leaving != 2'd0);
 
-	wire  [3:0] a_i    = boot_wr ? 4'hF : ADDR;
-	wire  [7:0] d_in_i = boot_wr ? (in_reset ? 8'h00 : 8'h03) : DATA_IN;
-	wire        rw_i   = boot_wr ? 1'b0 : ~WR_EN;
+	// SALLY can release the bus at the start of phase 2, so take the write at
+	// PHI2_EN (when the rest of the slot does) and hold it through the o2 half.
+	logic       wr_h = 1'b0;
+	logic [3:0] a_h;
+	logic [7:0] d_h;
+	always_ff @(posedge CLK)
+		if (PHI2_EN) begin
+			wr_h <= WR_EN;
+			a_h  <= ADDR;
+			d_h  <= DATA_IN;
+		end else if (PHI1_EN)
+			wr_h <= 1'b0;
+	wire  [3:0] a_i    = boot_wr ? 4'hF : wr_h ? a_h : ADDR;
+	wire  [7:0] d_in_i = boot_wr ? (in_reset ? 8'h00 : 8'h03) : wr_h ? d_h : DATA_IN;
+	wire        rw_i   = boot_wr ? 1'b0 : ~wr_h;
 
 	wire  [7:0] d_out_i;
 	wire        d_oe_i;
