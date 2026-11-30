@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Jason Rowe
+
 // ============================================================================
 // astromath -- the AstroCart math unit, version 2 (docs/MATHUNIT.md; the
 // reference model is sim/math/astromath.h).

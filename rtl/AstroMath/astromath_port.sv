@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Jason Rowe
+
 // The AstroCart math unit on the 7800 cartridge bus: $0420-$043F, for carts
 // whose header bytes 59-61 are "ACM".
 //
