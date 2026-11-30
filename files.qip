@@ -31,6 +31,8 @@ set_global_assignment -name VHDL_FILE rtl/dpram.vhd
 set_global_assignment -name VERILOG_FILE rtl/ps2_to_pokey.v
 set_global_assignment -name VERILOG_FILE rtl/souper.v
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/TIA.sv
+set_global_assignment -name VERILOG_FILE rtl/AstroMath/astromath.v
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/AstroMath/astromath_port.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/cart.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/cart2600.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/banks2600.sv

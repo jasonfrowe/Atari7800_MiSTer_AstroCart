@@ -6,11 +6,14 @@
 module cart
 (
 	input  logic        clk_sys,
+	input  logic        clk_vid,
 	input  logic        pclk0,
 	input  logic        pclk1,
 	input  logic [15:0] address_in,
 	input  logic [7:0]  din,
 	input  logic        halt_n,
+	input  logic        cpu_owns_bus,
+	input  logic        math_en,	// A78 header bytes 59-61 = "ACM"
 	input  logic [7:0]  rom_din,
 	input  logic [15:0] cart_flags,
 	input  logic [7:0]  cart_mapper,	// A78 v4 header byte 64; 5 = ACE
@@ -61,6 +64,7 @@ logic [7:0] hsc_ram_dout;
 logic [7:0] pokey4k_dout, pokey2_dout;
 logic [7:0] minnie_dout;
 logic       minnie_doe;
+logic [7:0] math_dout;
 logic       minnie_active;
 
 logic rom_cs, ram_cs, pokey_cs, ym_cs;
@@ -317,7 +321,10 @@ wire is_pokey_800 = ((cart_flags[15] && address_in[15:11] == 5'h1) && cart_cs);
 wire pokey4k_wo = cart_flags[0] && (cart_flags[3] || is_bankset);
 // One Covox at $0430 on the ACE board, and an SN76489AN at $043F that the four
 // register decode below must not claim.
-wire is_covox = is_ace ? (address_in == 16'h0430) : (address_in[15:4] == 12'h43);
+// The AstroCart math unit, $0420-$043F. A cart that asks for it has no Covox
+// and gets the window ahead of Minnie's alternate one.
+wire is_math = math_en && cart_cs && address_in[15:5] == 11'b0000_0100_001;
+wire is_covox = math_en ? 1'b0 : is_ace ? (address_in == 16'h0430) : (address_in[15:4] == 12'h43);
 wire is_sn = is_ace && address_in == 16'h043F;
 
 wire is_ym = (((cart_flags[11] || XCTRL1[7]) && address_in[15:1] == 15'h230) && cart_cs);
@@ -329,7 +336,7 @@ wire is_ym = (((cart_flags[11] || XCTRL1[7]) && address_in[15:1] == 15'h230) && 
 // The OSD can also move the window to $0434-$0453, clear of the YM2151 at
 // $0460. The chip still wants offsets 0-31, so the base is subtracted from
 // A4..A0 (mod 32) before it reaches the chip.
-wire is_minnie = minnie_en && cart_cs && (minnie_alt
+wire is_minnie = minnie_en && cart_cs && !is_math && (minnie_alt
 	? (address_in >= 16'h0434 && address_in <= 16'h0453)
 	: (address_in[15:5] == 11'b0000_0100_011));
 wire [4:0] minnie_a = minnie_alt ? address_in[4:0] - 5'd20 : address_in[4:0];
@@ -550,6 +557,10 @@ always_comb begin
 		dout = minnie_dout;
 		dout_oe = {8{minnie_doe}};
 	end
+	if (is_math) begin
+		dout = math_dout;
+		dout_oe = '1;
+	end
 	if (souper_en) begin
 		if (~souper_ram_cs)
 			dout = ram_dout;
@@ -563,6 +574,21 @@ always_comb begin
 	if (~cart_cs || ~rw)
 		dout_oe = '0;
 end
+
+astromath_port math
+(
+	.clk_sys      (clk_sys),
+	.clk_vid      (clk_vid),
+	.reset        (reset),
+	.pclk0        (pclk0),
+	.pclk1        (pclk1),
+	.cpu_owns_bus (cpu_owns_bus),
+	.cs           (is_math),
+	.rw           (rw),
+	.addr         (address_in[4:0]),
+	.din          (din),
+	.dout         (math_dout)
+);
 
 logic [3:0] ch0, ch1, ch2, ch3, ch0_2, ch1_2, ch2_2, ch3_2;
 logic [15:0] pokey_aud, pokey2_aud;

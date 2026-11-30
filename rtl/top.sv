@@ -50,6 +50,8 @@ module Atari7800 #(
 	input logic         cpu_driver,
 
 	input  logic [7:0]  cart_xm,
+	input  logic        math_en,
+	input  logic        clk_vid,
 	output logic        cart_read,
 	input  logic [7:0]  cart_out, bios_out,
 	output logic [15:0] AB,
@@ -976,6 +978,9 @@ module Atari7800 #(
 		.cart_save      (cart_save),
 		.cart_cs        (cs_cart),
 		.cart_xm        (cart_xm),
+		.math_en        (math_en),
+		.clk_vid        (clk_vid),
+		.cpu_owns_bus   (cpu_AB_oe),
 		.cart_read      (cart_read_flag),
 		.cartram_addr   (cartram_addr78),
 		.cartram_wr     (cartram_wr78),

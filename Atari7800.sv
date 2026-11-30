@@ -294,6 +294,7 @@ logic [39:0] cart_header;
 logic [31:0] cart_size;      // cartridge extent the core sees (decision 0066)
 logic [24:0] cart_addr;
 logic [7:0] cart_xm;
+logic [23:0] math_id;	// A78 bytes 59-61: "ACM" asks for the AstroCart math unit
 logic cart_busy;
 logic cart_read;
 logic [7:0] cart_data_sd;
@@ -567,6 +568,8 @@ Atari7800 main
 	.cart_save    (cart_save),
 	.cart_din     (cart_din),
 	.cart_xm      (cart_is_7800 ? cart_xm : 8'h0),
+	.math_en      (cart_is_7800 && math_id == "ACM"),
+	.clk_vid      (clk_vid),
 	.ps2_key      (ps2_key),
 
 	.cartram_addr   (cartram_addr),
@@ -683,6 +686,7 @@ initial begin
 	bios_mask = 0;
 	cart_save = 0;
 	cart_xm = 0;
+	math_id = 0;
 	tia_mode = 0;
 	header_version = 0;
 	header_mapper = 0;
@@ -709,6 +713,9 @@ always_ff @(posedge clk_sys) begin
 				'd56: joy1_type <= ioctl_dout;
 				'd57: cart_region <= ioctl_dout; // 0=ntsc, 1=pal
 				'd58: cart_save <= ioctl_dout;   // 0=none, 1=high score cart, 2=savekey
+				'd59: math_id[23:16] <= ioctl_dout;
+				'd60: math_id[15:8] <= ioctl_dout;
+				'd61: math_id[7:0] <= ioctl_dout;
 				'd63: cart_xm <= ioctl_dout; // 1 = Has XM
 				// Only v4 defines a mapper here; in a v2/v3 header byte 64 is
 				// part of the title, so it must not be read as one.
@@ -726,6 +733,7 @@ always_ff @(posedge clk_sys) begin
 			cart_region <= 0;
 			cart_save <= 0;
 			cart_xm <= 0;
+			math_id <= 0;
 			header_version <= 0;
 			header_mapper <= 0;
 		end
