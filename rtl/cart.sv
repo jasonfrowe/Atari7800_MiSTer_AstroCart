@@ -602,13 +602,11 @@ always @(posedge clk_sys) begin
 	if (is_pokey_440)
 		using_two_pokey <= 1;
 
-	// The AUD node, not a sum of the four channel volumes. POKEY has one
-	// output pin: the four DACs share it, their volume bits are not a clean
-	// 1:2:4:8, and the total saturates. All three are measured - see
-	// pokey_mixer.sv. Summing the channels linearly, which this did before,
-	// is audibly wrong once more than one channel is loud.
-	pokey_mux <= pokey_aud;
-	pokey2_mux <= pokey2_aud;
+	// The linear sum of the four channel volumes, 0-60, times 1024. POKEY's own
+	// output pin saturates, and pokey_mixer.sv models that, but on this core
+	// it plays 5-7 dB hotter at ordinary music levels and audibly distorts.
+	pokey_mux  <= {6'(ch0) + 6'(ch1) + 6'(ch2) + 6'(ch3), 10'd0};
+	pokey2_mux <= {6'(ch0_2) + 6'(ch1_2) + 6'(ch2_2) + 6'(ch3_2), 10'd0};
 end
 
 assign pokey_audio_r = (cart_flags[0] || cart_flags[6] || cart_flags[10] || cart_flags[15]) ? pokey_mux : 16'd0;
