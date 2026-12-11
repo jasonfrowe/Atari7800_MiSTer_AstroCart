@@ -146,7 +146,8 @@ module Atari7800 #(
 	input              pal_wr,
 	input [7:0]        pal_data,
 	input              blend,
-	output [3:0]       i_read
+	output [3:0]       i_read,
+	output logic [7:0] pix_index    // palette index of RED/GREEN/BLUE (video_mux)
 );
 
 	/////////////
@@ -569,6 +570,7 @@ module Atari7800 #(
 		.red            (RED),
 		.green          (GREEN),
 		.blue           (BLUE),
+		.index          (pix_index),
 		.pix_ce         (ce_pix),
 		.blend          (blend)
 	);

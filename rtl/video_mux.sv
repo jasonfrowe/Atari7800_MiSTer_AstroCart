@@ -39,6 +39,9 @@ module video_mux
 	output logic [7:0] red,
 	output logic [7:0] green,
 	output logic [7:0] blue,
+	// The palette index behind {red, green, blue}, valid with them: for a
+	// display that stores the index and applies the palette itself.
+	output logic [7:0] index,
 	output logic       pix_ce
 );
 
@@ -62,6 +65,7 @@ wire pix_ce_paused = is_maria ? pix_ce_paused_maria : pix_ce_paused_tia[1];
 wire pix_ce_immediate = pause ? pix_ce_paused : pix_ce_normal;
 logic pix_ce_delayed;
 logic [7:0] yuv_index;
+logic [7:0] index_d;
 logic [7:0][1:0] last_color;
 logic [15:0] frame_ptr;
 logic [7:0] frame_data;
@@ -158,6 +162,9 @@ always @(posedge clk_sys) begin
 		pal_mux_addr <= 0;
 		pal_count <= 0;
 	end
+	// out_color is the palette RAMs' registered output, one clock after
+	// yuv_index; index_d is yuv_index delayed the same clock.
+	index_d <= yuv_index;
 	if (pix_ce_immediate) begin
 		if (~tia_vblank && ~pause)
 			frame_ptr <= frame_ptr + 1'd1;
@@ -173,6 +180,7 @@ always @(posedge clk_sys) begin
 	if (pix_ce_delayed) begin
 		last_color <= {last_color[0], yuv_index};
 		{red, green, blue} <= (blend && ~is_maria && ~pause) ? blend_color : out_color;
+		index <= index_d;
 		vsync <= is_maria ? maria_vsync : tia_vsync;
 		vblank <= is_maria ? maria_vblank : ((blend && ~pause) ? (old_vblank | tia_vblank) : tia_vblank);
 		hsync <= is_maria ? maria_hsync : tia_hsync;
