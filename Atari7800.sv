@@ -652,7 +652,10 @@ Atari7800 main
 	.pal_wr       (ioctl_wr),
 	.pal_data     (ioctl_dout[7:0]),
 	.blend        (status[61]),
-	.i_read       (i_read)
+	.i_read       (i_read),
+	// the C5G console's register window; not used on MiSTer
+	.ext_en       (1'b0),
+	.ext_rdata    (8'h00)
 );
 
 ////////////////////////////  MEMORY  ///////////////////////////////////

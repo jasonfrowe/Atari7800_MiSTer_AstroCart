@@ -14,6 +14,15 @@ module cart
 	input  logic        halt_n,
 	input  logic        cpu_owns_bus,
 	input  logic        math_en,	// A78 header bytes 59-61 = "ACM"
+	// A register window at $0460-$046F answered from outside the core (the
+	// C5G console's menu registers). Off unless ext_en; ext_wr/ext_rd are
+	// one-clock strobes, taken as the math unit takes its own.
+	input  logic        ext_en,
+	output logic        ext_wr,
+	output logic        ext_rd,
+	output logic  [3:0] ext_addr,
+	output logic  [7:0] ext_wdata,
+	input  logic  [7:0] ext_rdata,
 	input  logic [7:0]  rom_din,
 	input  logic [15:0] cart_flags,
 	input  logic [7:0]  cart_mapper,	// A78 v4 header byte 64; 5 = ACE
@@ -327,6 +336,12 @@ wire is_math = math_en && cart_cs && address_in[15:5] == 11'b0000_0100_001;
 wire is_covox = math_en ? 1'b0 : is_ace ? (address_in == 16'h0430) : (address_in[15:4] == 12'h43);
 wire is_sn = is_ace && address_in == 16'h043F;
 
+wire is_ext = ext_en && cart_cs && address_in[15:4] == 12'h046;
+assign ext_wr    = is_ext && ~rw && pclk0;
+assign ext_rd    = is_ext &&  rw && pclk1 && cpu_owns_bus;
+assign ext_addr  = address_in[3:0];
+assign ext_wdata = din;
+
 wire is_ym = (((cart_flags[11] || XCTRL1[7]) && address_in[15:1] == 15'h230) && cart_cs);
 
 // Minnie, GCC 1730. 32 registers at $0460-$047F, the next 32 byte aligned block
@@ -559,6 +574,10 @@ always_comb begin
 	end
 	if (is_math) begin
 		dout = math_dout;
+		dout_oe = '1;
+	end
+	if (is_ext) begin
+		dout = ext_rdata;
 		dout_oe = '1;
 	end
 	if (souper_en) begin

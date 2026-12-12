@@ -147,7 +147,14 @@ module Atari7800 #(
 	input [7:0]        pal_data,
 	input              blend,
 	output [3:0]       i_read,
-	output logic [7:0] pix_index    // palette index of RED/GREEN/BLUE (video_mux)
+	output logic [7:0] pix_index,   // palette index of RED/GREEN/BLUE (video_mux)
+	// register window $0460-$046F answered outside the core (cart.sv)
+	input  logic       ext_en,
+	output logic       ext_wr,
+	output logic       ext_rd,
+	output logic [3:0] ext_addr,
+	output logic [7:0] ext_wdata,
+	input  logic [7:0] ext_rdata
 );
 
 	/////////////
@@ -980,6 +987,12 @@ module Atari7800 #(
 		.cart_save      (cart_save),
 		.cart_cs        (cs_cart),
 		.cart_xm        (cart_xm),
+		.ext_en         (ext_en),
+		.ext_wr         (ext_wr),
+		.ext_rd         (ext_rd),
+		.ext_addr       (ext_addr),
+		.ext_wdata      (ext_wdata),
+		.ext_rdata      (ext_rdata),
 		.math_en        (math_en),
 		.clk_vid        (clk_vid),
 		.cpu_owns_bus   (cpu_AB_oe),
